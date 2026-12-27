@@ -1,0 +1,10 @@
+@import "tailwindcss";
+:root{--bg:#f3f6fb;--card:#fff;--ink:#17213f;--mute:#5d6783;--line:#d9e0ee;--accent:#2746c7;color-scheme:light}
+:root[data-theme=dark]{--bg:#12182b;--card:#1b2340;--ink:#eef1fa;--mute:#a4aecb;--line:#313b60;--accent:#93a8ff;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Sinhala",sans-serif}
+button,input,select{@apply rounded-md px-3 py-1.5 text-sm;border:1px solid var(--line);background:var(--card)}
+button{@apply cursor-pointer transition-colors;}
+button:hover,button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.entry{@apply flex gap-3 items-start py-3;border-bottom:1px solid var(--line)}
+.head{@apply text-xl break-words;font-family:Georgia,"Noto Serif Sinhala",serif}
+.mute{@apply text-xs;color:var(--mute)}
