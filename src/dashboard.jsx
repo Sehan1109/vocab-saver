@@ -2,19 +2,22 @@ import {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {useStore, Entry, send, isToday} from './ui';
 
-const FIELDS = ['originalText','translatedText','sourceLanguage','targetLanguage','sourceUrl','pageTitle','createdAt','isFavorite','learningStatus'];
 function download(name, text) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click();
 }
 const cell = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replaceAll('"', '""')}"`; };
-const csv = ws => '\ufeff' + [FIELDS, ...ws.map(w => FIELDS.map(f => w[f]))].map(r => r.map(cell).join(',')).join('\r\n');
+const pairs = ws => ws.map(w => ({word: w.originalText, meaning: w.translatedText}));
+const csv = ws => '\ufeff' + [['Word', 'Meaning'], ...pairs(ws).map(p => [p.word, p.meaning])].map(r => r.map(cell).join(',')).join('\r\n');
 
-async function importJson(e) {
+async function importJson(e, target) {
   try {
     const list = JSON.parse(await e.target.files[0].text());
-    const words = list.filter(w => ['originalText','translatedText','targetLanguage','createdAt'].every(f => typeof w[f] === 'string'))
-      .map(w => ({...w, id: crypto.randomUUID()}));
+    const language = new Intl.DisplayNames(['en'], {type: 'language'}).of(target);
+    const words = list.map(w => ({sourceLanguage: 'Auto', targetLanguage: language, createdAt: new Date().toISOString(),
+        sourceUrl: '', pageTitle: '', isFavorite: false, learningStatus: 'new', ...w,
+        originalText: w.word ?? w.originalText, translatedText: w.meaning ?? w.translatedText, id: crypto.randomUUID()}))
+      .filter(w => typeof w.originalText === 'string' && typeof w.translatedText === 'string');
     await send({type: 'import', words});
     alert(`Read ${words.length} entries. Existing words were kept as they are.`);
   } catch { alert('Choose a JSON file exported from this extension.'); }
@@ -76,8 +79,8 @@ function Dashboard() {
         <button onClick={() => setSel(picked.length === list.length ? [] : list.map(w => w.id))}>Select all</button>
         <button disabled={!picked.length} onClick={() => remove(picked)}>Delete selected ({picked.length})</button>
         <button onClick={() => download('vocabulary.csv', csv(words))}>Export CSV</button>
-        <button onClick={() => download('vocabulary.json', JSON.stringify(words, null, 2))}>Export JSON</button>
-        <label className="mute">Import JSON <input type="file" accept=".json" onChange={importJson}/></label>
+        <button onClick={() => download('vocabulary.json', JSON.stringify(pairs(words), null, 2))}>Export JSON</button>
+        <label className="mute">Import JSON <input type="file" accept=".json" onChange={e => importJson(e, settings.target || 'si')}/></label>
         <label className="mute">Translate into <select value={settings.target || 'si'} onChange={e => setting({target: e.target.value})}>
           {[['si','Sinhala'],['ta','Tamil'],['en','English'],['hi','Hindi'],['ja','Japanese'],['fr','French']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
       </div>
